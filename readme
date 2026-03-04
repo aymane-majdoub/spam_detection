@@ -1,0 +1,81 @@
+# Spam Detection System (Multi-Model)
+
+This project is a spam detection system built with Python and Streamlit. It trains five different machine learning models on SMS/email data and provides an interactive interface for testing, including a live Gmail integration. The code demonstrates a complete pipeline: data loading, text preprocessing, model training, evaluation, and deployment in a web app.
+
+## Overview
+
+The system combines three public spam datasets, cleans and merges them, and then trains the following classifiers:
+
+- **Naive Bayes** – manually implemented with Laplace smoothing (word‑frequency based).
+- **Random Forest** – from scikit‑learn.
+- **Support Vector Machine (SVM)** – from scikit‑learn.
+- **Logistic Regression** – from scikit‑learn.
+- **MLPClassifier** (neural network) – from scikit‑learn.
+
+After training, the user can explore the data, test each model on a held‑out test set, type a custom message for prediction, or use the Gmail feature: send an email to a dedicated address and receive back an analysis from all five models.
+
+---
+
+## Code Structure and Logic
+
+### Data Loading (`load_data`)
+- Reads three CSV files from a local `data/` folder.
+- Handles different formats (tab‑separated, semicolon‑separated, messy columns).
+- Concatenates them and drops rows with missing labels or messages.
+- Cached with `@st.cache_data` to avoid reloading on every interaction.
+
+### Model Training (`train_models`)
+- Splits the combined data into training (80%) and test (20%) sets.
+- Uses `TfidfVectorizer` to convert text messages into numerical features.
+- Trains the four scikit‑learn models and stores them in a dictionary.
+- For the manual Naive Bayes:
+  - Builds vocabularies and word counts for spam and ham separately.
+  - Applies Laplace smoothing: each word's probability is `(count + 1) / (total_words + vocab_size)`.
+  - Stores class priors (`p_spam`, `p_ham`) and the smoothed probabilities.
+- All models are cached with `@st.cache_resource` so they are trained only once.
+
+### Naive Bayes Prediction (`predict_naive_bayes`)
+- Given a new message, splits it into words.
+- Computes spam and ham scores as the product of prior and word probabilities.
+- Returns `'spam'` if the spam score is higher, else `'ham'`.
+
+### Generic Testing Function (`run_test`)
+- Iterates over the test set, gets predictions from the requested model (Naive Bayes or one of the sklearn models).
+- Collects true and predicted labels.
+- Computes accuracy, precision, recall, and F1‑score using `sklearn.metrics`.
+- Displays any misclassified examples.
+
+### Streamlit Pages
+- **Main Page**: Buttons to choose a model or the Gmail test.
+- **Model Page**: Radio buttons to switch between INFO, DATA, TEST, and MANUAL INPUT.
+  - INFO: a short description of the algorithm.
+  - DATA: shows a random sample of messages and the spam/ham counts.
+  - TEST: runs `run_test` and shows metrics.
+  - MANUAL INPUT: accepts a user‑typed message and returns the model’s prediction.
+- **Gmail Page**:
+  - User enters their email address.
+  - App polls the Gmail inbox (using `imap_tools`) for up to one minute, looking for the most recent email from that address.
+  - Once found, it extracts the email body (text or HTML) and runs all five models.
+  - Counts the votes (majority wins) and composes a reply email with each model’s prediction and the final verdict.
+  - Sends the reply via SMTP using credentials stored in Streamlit secrets.
+
+---
+
+## Why This Approach?
+
+- **Multiple models** allow comparison of different algorithms on the same task.
+- **Manual Naive Bayes** illustrates the underlying probability theory.
+- **Streamlit** provides an accessible UI without separate front‑end development.
+- **Gmail integration** demonstrates a real‑world use case: automatically classifying incoming messages and notifying the user.
+
+---
+
+## Note
+
+This was my first machine learning project, so the code may not follow all best practices. There is room for improvement, such as:
+
+- More advanced text preprocessing (stemming, stopword removal, punctuation handling).
+- Hyperparameter tuning for the sklearn models.
+- Handling class imbalance better.
+
+Despite these limitations, the system works as a functional prototype and illustrates the core concepts of spam detection.
